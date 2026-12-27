@@ -1,8 +1,6 @@
 #include <algorithm>
-#include <cmath>
 #include <compression/codec/legacy/ArithmeticCompressor.hpp>
 #include <compression/core/Errors.hpp>
-#include <iostream>
 #include <limits>
 #include <stdexcept>
 #include <vector>
@@ -141,7 +139,8 @@ ArithmeticCompressor::AdaptiveContextModel::AdaptiveContextModel()
 }
 
 void ArithmeticCompressor::AdaptiveContextModel::increment(Context &ctx,
-                                                           int index, int val) {
+                                                           std::size_t index,
+                                                           int val) {
   while (index < ctx.tree.size()) {
     ctx.tree[index] += val;
     index += index & (-index);
@@ -160,12 +159,13 @@ uint32_t ArithmeticCompressor::AdaptiveContextModel::query(const Context &ctx,
 }
 
 void ArithmeticCompressor::AdaptiveContextModel::rescale(Context &ctx) {
-  // Halve all counts to prevent overflow
-  // Since we can't easily iterate values in Fenwick, we must reconstruct.
-  // However, for compression, simple linear scan on `tree` doesn't give
-  // individual values. WE NEED TO STORE COUNTS SEPARATELY if we want to rescale
-  // exactly. optimization: Just use MAX_TOTAL huge enough to avoid frequent
-  // rescale? Or reconstruct: val[i] = query(i) - query(i-1).
+  // Halve every symbol count to keep ctx.total below MAX_TOTAL. A Fenwick
+  // tree stores partial sums, not individual counts, so the counts are
+  // recovered as differences of prefix queries (val[i] = query(i+1) -
+  // query(i)), halved — rounded up and floored at 1 so no symbol ever
+  // reaches frequency zero — and the tree is rebuilt from the recovered
+  // values. The O(256 log 256) rebuild is amortized over MAX_TOTAL symbol
+  // updates.
 
   std::vector<uint32_t> values(256);
   for (int i = 0; i < 256; ++i) {
@@ -214,15 +214,13 @@ uint8_t ArithmeticCompressor::AdaptiveContextModel::getSymbol(
   // Finds largest idx such that query(idx) <= count.
   // Symbol is idx (0-based: idx=0 -> symbol 0, idx=1 -> symbol 1, ...).
   int idx = 0;
-  int32_t accumulated = 0;
+  uint32_t accumulated = 0;
   for (int bit_mask = 128; bit_mask > 0; bit_mask >>= 1) {
-    int tIdx = idx + bit_mask;
-    if (tIdx < 257 &&
-        accumulated + ctx.tree[static_cast<size_t>(tIdx)] <=
-            static_cast<int32_t>(count)) {
+    const int tIdx = idx + bit_mask;
+    if (tIdx < 257 && accumulated + ctx.tree[static_cast<size_t>(tIdx)] <=
+                          count) {
       idx = tIdx;
-      accumulated +=
-          static_cast<int32_t>(ctx.tree[static_cast<size_t>(idx)]);
+      accumulated += ctx.tree[static_cast<size_t>(idx)];
     }
   }
   uint32_t symIdx = static_cast<uint32_t>(idx);
