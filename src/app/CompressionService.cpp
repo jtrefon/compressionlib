@@ -6,6 +6,7 @@
 #include <compression/codec/CodecRegistry.hpp>
 #include <compression/codec/ParallelCodecDecorator.hpp>
 #include <compression/core/Errors.hpp>
+#include <compression/core/Limits.hpp>
 
 #include <chrono>
 #include <utility>
@@ -55,6 +56,15 @@ CompressResult CompressionService::compress(core::ByteView data,
   const uint32_t crc = utils::crc32Calculator.calculate(data.data(), data.size());
   publish(events::EventType::OperationStarted, options.codec, data.size(), 0, 0);
   publish(events::EventType::CodecSelected, options.codec, data.size(), 0, 0);
+
+  // Guard caller-supplied concurrency before sizing anything: an excessive
+  // thread count would spawn an unbounded pool and futures vector. 0 means
+  // "auto" (hardware concurrency) and is always allowed.
+  if (options.threads != 0 && options.threads > core::kMaxChunkCount) {
+    throw core::ConfigurationError(
+        "CompressionOptions::threads exceeds the maximum of " +
+        std::to_string(core::kMaxChunkCount));
+  }
 
   auto codec = codec::CodecRegistry::instance().create(options.codec);
   const std::size_t threads =

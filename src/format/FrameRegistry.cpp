@@ -1,6 +1,7 @@
 #include <compression/format/FrameRegistry.hpp>
 
 #include <compression/core/Errors.hpp>
+#include <compression/core/Limits.hpp>
 
 #include <cstdint>
 #include <string>
@@ -11,7 +12,8 @@ namespace format {
 namespace {
 
 // Hostile-header hardening: a chunk count beyond this is always corrupt.
-constexpr uint32_t kMaxChunks = 1024;
+// Shares the library-wide chunk cap (core/Limits.hpp) with the CLI, the
+// service, and the parallel decorator, so file and configuration agree.
 
 /**
  * @brief The 1.x raw container ("CPRO" magic + fixed header + payload).
@@ -57,7 +59,7 @@ public:
     header.originalChecksum = reader.u32();
     header.chunkCount = reader.u32();
     header.chunkSize = reader.u32();
-    if (header.chunkCount == 0 || header.chunkCount > kMaxChunks) {
+    if (header.chunkCount == 0 || header.chunkCount > core::kMaxChunkCount) {
       throw core::CorruptDataError("Invalid chunk count in header");
     }
     header.compressedSizes.resize(header.chunkCount);

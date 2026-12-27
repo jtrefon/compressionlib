@@ -1,5 +1,7 @@
 #include <compression/app/CompressionService.hpp>
 
+#include <compression/core/Limits.hpp>
+
 #include <gtest/gtest.h>
 
 #include <chrono>
@@ -131,6 +133,18 @@ TEST(CompressionServiceTest, UnknownCodecThrowsConfigurationError) {
   options.codec = format::AlgorithmID::UNKNOWN;
   core::MemoryByteSink sink;
   EXPECT_THROW(service.compress(core::ByteView(textData(10)), sink, options),
+               core::ConfigurationError);
+}
+
+TEST(CompressionServiceTest, ExcessiveThreadCountRejected) {
+  // Thread counts beyond the chunk cap used to size the thread pool and
+  // futures vectors without bound; the service must reject the config
+  // before spawning anything.
+  CompressionService service;
+  CompressionOptions options;
+  options.threads = core::kMaxChunkCount + 1;
+  core::MemoryByteSink sink;
+  EXPECT_THROW(service.compress(core::ByteView(textData(100)), sink, options),
                core::ConfigurationError);
 }
 
