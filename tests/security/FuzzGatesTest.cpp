@@ -2,6 +2,8 @@
 #include <compression/codec/ParallelCodecDecorator.hpp>
 #include <compression/core/Executor.hpp>
 
+#include "test_support/SeededRng.hpp"
+
 #include <gtest/gtest.h>
 
 #include <cstdint>
@@ -18,28 +20,7 @@ using namespace compression::core;
 
 namespace {
 
-// Deterministic xorshift32 so failures reproduce exactly (no <random> state
-// to pin down, no libFuzzer dependency — CI-stable mutation fuzz).
-class SeededRng {
-public:
-  explicit SeededRng(uint32_t seed) : state_(seed == 0 ? 0x12345678u : seed) {}
-
-  uint32_t next() {
-    uint32_t x = state_;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    state_ = x;
-    return x;
-  }
-
-  size_t below(size_t bound) { return bound == 0 ? 0 : next() % bound; }
-
-  uint8_t byte() { return static_cast<uint8_t>(next()); }
-
-private:
-  uint32_t state_;
-};
+using test_support::SeededRng;
 
 // A varied corpus: empty, plain text, repetitive, high-entropy random and
 // binary-ish data. Deterministic (no <random>).
