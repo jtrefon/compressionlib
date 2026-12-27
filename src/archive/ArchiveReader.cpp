@@ -168,6 +168,18 @@ std::vector<uint8_t> ArchiveReader::readBlockData(uint32_t index) const {
   return data;
 }
 
+ArchiveReader::BlockRangeLengths
+ArchiveReader::sumBlockRangeLengths(uint32_t first, uint32_t count) const {
+  BlockRangeLengths lengths;
+  for (uint32_t k = 0; k < count; ++k) {
+    const BlockRecord &block =
+        blocks_[static_cast<std::size_t>(first) + k];
+    lengths.compLen += block.compLen;
+    lengths.rawLen += block.rawLen;
+  }
+  return lengths;
+}
+
 std::vector<uint8_t> ArchiveReader::decompressChunk(
     const std::vector<uint8_t> &compressed, uint32_t index) const {
   const BlockRecord &block = blocks_[index];
@@ -197,6 +209,26 @@ void ArchiveReader::extract(EntryId id, core::IByteSink &out) const {
 
   const std::size_t first = entry.firstBlock;
   const std::size_t count = entry.blockCount;
+
+  // Hostile-input bounds (see ArchiveReader.hpp): in a writer-produced
+  // archive the block data is tiled disjointly, so any block range's
+  // compressed lengths sum to at most the file size; and an entry's blocks
+  // account for at most its own bytes plus two shared boundary blocks
+  // (capped at the writer's own block-size limit). Crafted archives that
+  // alias block records are rejected before any read buffer is allocated.
+  const BlockRangeLengths lengths =
+      sumBlockRangeLengths(entry.firstBlock, entry.blockCount);
+  if (lengths.compLen > src_.size()) {
+    throw core::CorruptDataError(
+        "Entry block compressed sizes exceed the archive size");
+  }
+  const uint64_t maxEntryRawLen =
+      entry.rawSize +
+      2 * std::min<uint64_t>(listing_.blockSize, kMaxArchiveBlockSize);
+  if (lengths.rawLen > maxEntryRawLen) {
+    throw core::CorruptDataError(
+        "Entry block raw sizes exceed the entry bounds");
+  }
 
   // Read all compressed block data sequentially (sources are not
   // thread-safe), then decompress in parallel.
@@ -234,6 +266,17 @@ std::vector<BlockVerifyResult> ArchiveReader::verify() const {
   const std::size_t count = blocks_.size();
   if (count == 0) {
     return {};
+  }
+
+  // Same disjoint-tiling invariant as extract(): the whole block table's
+  // compressed lengths cannot exceed the file size in a writer-produced
+  // archive. Checking the aggregate bounds the materialized read buffers
+  // before allocating them (crafted archives may alias block records, so
+  // the per-block checks alone do not bound the sum).
+  const BlockRangeLengths lengths = sumBlockRangeLengths(0, count);
+  if (lengths.compLen > src_.size()) {
+    throw core::CorruptDataError(
+        "Block table compressed sizes exceed the archive size");
   }
 
   // Read all block data sequentially (sources are not thread-safe), then

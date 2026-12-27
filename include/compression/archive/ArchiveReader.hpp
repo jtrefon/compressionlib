@@ -59,6 +59,22 @@ private:
   std::vector<uint8_t> decompressChunk(const std::vector<uint8_t> &compressed,
                                        uint32_t index) const;
 
+  // Aggregate lengths of the block range [first, first + count).
+  //
+  // Hostile archives may alias block records (several records pointing at
+  // the same file region), so the per-block validation done at construction
+  // (compOffset + compLen <= file size) does not bound the aggregate.
+  // extract()/verify() check these sums against invariants that hold by
+  // construction for writer-produced archives — block data is tiled
+  // disjointly, so the compressed lengths of any block range sum to at most
+  // the file size — before allocating read buffers.
+  struct BlockRangeLengths {
+    uint64_t compLen = 0;
+    uint64_t rawLen = 0;
+  };
+  BlockRangeLengths sumBlockRangeLengths(uint32_t first,
+                                         uint32_t count) const;
+
   core::IByteSource &src_;
   ArchiveListing listing_;
   std::vector<EntryRecord> entries_;
