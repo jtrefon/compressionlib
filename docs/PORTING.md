@@ -11,7 +11,7 @@ include(FetchContent)
 FetchContent_Declare(
     compressionlib
     GIT_REPOSITORY https://github.com/jtrefon/compressionlib.git
-    GIT_TAG        v1.6.2          # exact tag, never a branch
+    GIT_TAG        v2.0.0          # exact tag, never a branch
 )
 FetchContent_MakeAvailable(compressionlib)
 ```

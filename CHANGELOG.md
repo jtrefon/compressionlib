@@ -1,6 +1,99 @@
 # Changelog
 
+## [2.0.0] - Unreleased
+
+**This major version owns the compatibility boundary of the installed public
+API.** Versioning is purely semantic (see `docs/VERSIONING.md`): the installed
+C++ header surface broke during the 1.6.x line with the hexagonal
+re-architecture (M0–M6, landed in 1.6.2); 2.0.0 is the release that formally
+names that boundary. On-disk formats (`.cpro`, `.cza`, `PLIN`/`CPRO` frames)
+are unchanged and stay readable across the 1.x → 2.0.0 line — what breaks is
+the C++ API for consumers of the installed headers.
+
+### Migration from 1.6.x
+
+- **Header layout**: flat `compression/<Codec>.hpp` headers moved to
+  `compression/codec/legacy/<Codec>.hpp`, and the `legacy/` tree is **not
+  installed**. The supported public surface is the facades
+  (`compression/app/CompressionService.hpp`,
+  `compression/app/ArchiveService.hpp`), the registry
+  (`compression/codec/CodecRegistry.hpp`), the format layer
+  (`compression/format/FrameRegistry.hpp`, `compression/FileFormat.hpp`),
+  core ports (`compression/core/*`), events, and the archive types.
+- **`ParallelCompressor` removed**: replaced by
+  `compression/codec/ParallelCodecDecorator.hpp`, which implements
+  `ICompressor` (LSP-clean), takes an injected `core::IExecutor`, and
+  validates hostile headers.
+- **Error handling**: raw `std::runtime_error("...")` strings replaced by the
+  typed hierarchy rooted at `compression::core::CompressionError` — still
+  derived from `std::runtime_error`, so 1.x catch-sites keep working:
+  `CorruptDataError`, `InvalidFormatError`, `UnsupportedVersionError`,
+  `ConfigurationError`, `IoError`.
+- **No console side effects**: the library never writes to stdout/stderr;
+  progress is published through `compression/events/EventBus.hpp`.
+- **Recommended usage**: link `CompressionLib::compression` (FetchContent or
+  `find_package(CompressionLib)`) and go through the facades — see
+  `examples/consumer/` and `docs/PORTING.md`.
+
+### Added (review remediation, slices 1–3)
+
+- Testable CLI argument parsing (`app::parseCommandLine`,
+  `app::resolveCliStrategy`, `app::isStrategyCliSelectable`); the CLI
+  executable no longer parses arguments itself.
+- Library-wide concurrency cap `core::kMaxChunkCount` (1024) applied to CLI
+  `--threads`, `CompressionOptions::threads`, and `ParallelCodecDecorator`;
+  on-disk header chunk validation shares the same constant.
+- `.cza` hardening: 64-bit entry block-range check, aggregate-length bounds
+  (disjoint-tiling invariant) in `extract()`/`verify()`,
+  `kMaxArchiveBlockSize` (1 GiB) cap, u32 block-length guard in the writer.
+- `ArithmeticCompressor::validatedOriginalSize()`: inputs above the 4 GiB
+  header limit are rejected instead of silently truncated.
+- `.cza` mutation fuzz gate (`tests/security/ArchiveFuzzGateTest.cpp`) and a
+  shared deterministic `SeededRng` test-support header.
+- Warning baseline: `-Wall -Wextra` (GCC/Clang) and `/W4` (MSVC) on all
+  first-party targets, with documented GCC ≥ 15 false-positive suppressions.
+
+### Fixed
+
+- **CLI crash on hostile `--threads`**: `std::stoul` threw outside the try
+  block (`std::terminate`, core dump). Parsing is now validated and throws
+  `ConfigurationError` (exit 1 with usage).
+- **`.cza` out-of-bounds indexing (UB)**: `firstBlock + blockCount` wrapped
+  in u32 arithmetic inside the bounds check, letting a crafted archive index
+  `blocks_` out of range.
+- **Unbounded concurrency sizing**: `options.threads` and decorator
+  `chunkCount` could size thread pools and futures vectors without bound.
+- **`.cza` memory amplification**: crafted archives with aliased block
+  records could drive allocations up to 2^20 × file size in
+  `extract()`/`verify()`.
+- **ArithmeticCompressor >4 GiB silent truncation** of the u32 size header.
+
+### Removed
+
+- Five unused debug helpers in `HuffmanCompressor.cpp` (dead code; codec
+  output byte-identical — golden tests green).
+
+## [1.6.4] - 2026-08-23
+
+(Version 1.6.3 was skipped — no release was cut for it.)
+
+### Added
+
+- Consumable-package options `COMPRESSIONLIB_BUILD_APPS` /
+  `COMPRESSIONLIB_BUILD_TESTS` (default OFF) so FetchContent/add_subdirectory
+  consumers get the library only.
+- `CompressionLib::compression` ALIAS target exported for FetchContent
+  consumers.
+
+### Fixed
+
+- `release.yml` configure line (broken YAML continuation).
+
 ## [1.6.2] - 2026-08-23
+
+> Note (retroactive, added with 2.0.0): the hexagonal re-architecture (M0–M6)
+> also landed in this version, including the installed-header break that 2.0.0
+> formally owns — see the 2.0.0 migration notes.
 
 ### Added
 
