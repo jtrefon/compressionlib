@@ -21,6 +21,15 @@ inline constexpr core::FourCC ARCHIVE_MAGIC = core::makeFourCC('C', 'Z', 'A', '1
 inline constexpr uint8_t ARCHIVE_VERSION = 1;
 
 /**
+ * @brief Maximum accepted archive block size (1 GiB).
+ *
+ * Bounds the memory the writer buffers per block and keeps compressed block
+ * lengths safely inside the u32 fields of the block table, even for codecs
+ * that expand data.
+ */
+inline constexpr uint32_t kMaxArchiveBlockSize = 1u << 30;
+
+/**
  * @brief Stable identifier of an entry within an archive.
  */
 using EntryId = uint32_t;
