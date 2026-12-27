@@ -1,4 +1,7 @@
 #include <compression/codec/legacy/ArithmeticCompressor.hpp>
+
+#include <compression/core/Errors.hpp>
+
 #include <gtest/gtest.h>
 #include <random>
 #include <string>
@@ -133,4 +136,15 @@ TEST_F(ArithmeticCompressorTest, CorruptedPayloadRejected) {
 
 TEST_F(ArithmeticCompressorTest, TruncatedHeaderRejected) {
   EXPECT_THROW(compressor.decompress({0x01, 0x02, 0x03}), std::runtime_error);
+}
+
+TEST_F(ArithmeticCompressorTest, OriginalSizeAboveFormatLimitRejected) {
+  // The stream header stores the original size as u32; inputs that do not
+  // fit must be rejected, not silently truncated into a stream that would
+  // fail CRC at decompress.
+  EXPECT_THROW(ArithmeticCompressor::validatedOriginalSize(1ull << 32),
+               core::ConfigurationError);
+  EXPECT_NO_THROW(
+      ArithmeticCompressor::validatedOriginalSize((1ull << 32) - 1));
+  EXPECT_EQ(ArithmeticCompressor::validatedOriginalSize(12345), 12345u);
 }

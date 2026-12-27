@@ -2,6 +2,7 @@
 
 #include <compression/ICompressor.hpp>
 #include <cstdint>
+#include <cstddef>
 #include <map>
 #include <memory>
 #include <vector>
@@ -21,6 +22,11 @@ namespace compression {
  */
 class ArithmeticCompressor : public ICompressor {
 public:
+  // The stream header stores the original size as u32; inputs that do not
+  // fit are rejected with core::ConfigurationError instead of silently
+  // truncating (which produced streams that failed CRC at decompress).
+  static uint32_t validatedOriginalSize(std::size_t size);
+
   // Type aliases
   using FrequencyMap = std::map<uint8_t, uint64_t>;
   using ProbabilityMap = std::map<uint8_t, double>;

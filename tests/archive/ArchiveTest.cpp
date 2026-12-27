@@ -215,3 +215,85 @@ TEST(ArchiveTest, EmptyEntryNameRejected) {
   EXPECT_THROW(writer.addEntry("", core::ByteView(patternData(10, 1))),
                core::ConfigurationError);
 }
+
+TEST(ArchiveTest, ZeroBlockSizeRejected) {
+  ArchiveBuildOptions options;
+  options.blockSize = 0;
+  core::MemoryByteSink sink;
+  EXPECT_THROW(ArchiveWriter writer(sink, options), core::ConfigurationError);
+}
+
+TEST(ArchiveTest, OversizedBlockSizeRejected) {
+  ArchiveBuildOptions options;
+  options.blockSize = kMaxArchiveBlockSize + 1;
+  core::MemoryByteSink sink;
+  EXPECT_THROW(ArchiveWriter writer(sink, options), core::ConfigurationError);
+}
+
+TEST(ArchiveTest, MaxBlockSizeAcceptedByConstructor) {
+  // The ctor writes only the 12-byte container header; no block-sized
+  // allocation happens until entries are added, so pinning the cap
+  // boundary is cheap.
+  ArchiveBuildOptions options;
+  options.blockSize = kMaxArchiveBlockSize;
+  core::MemoryByteSink sink;
+  EXPECT_NO_THROW(ArchiveWriter writer(sink, options));
+}
+
+// Hand-crafted hostile archive: the entry claims firstBlock=0xFFFFFFFF and
+// blockCount=2. In u32 arithmetic that sum wraps to 1, which slipped past
+// the bounds check and let extract() index blocks_ far out of range (UB —
+// exactly what the ASan CI job catches). The widened (u64) check must
+// reject the archive at construction time.
+TEST(ArchiveTest, EntryBlockRangeOverflowRejected) {
+  std::vector<uint8_t> bytes;
+  {
+    core::MemoryByteSink sink;
+    {
+      core::BinaryWriter writer(sink);
+      // Container header (12 bytes).
+      writer.magic(ARCHIVE_MAGIC);
+      writer.u8(ARCHIVE_VERSION);
+      writer.u8(0);    // flags, reserved
+      writer.u32(1024); // block size
+      writer.u8(static_cast<uint8_t>(format::AlgorithmID::NULL_COMPRESSOR));
+      writer.u8(0); // reserved
+    }
+    const uint64_t fileTableOffset = sink.size();
+    {
+      core::BinaryWriter writer(sink);
+      writer.u32(1); // one entry
+      writer.u16(1); // name length
+      writer.bytes(core::ByteView("x"));
+      writer.u64(10); // raw size
+      writer.u64(0);  // mtime
+      writer.u32(0);  // attrs
+      writer.u32(0);  // checksum
+      writer.u32(0xFFFFFFFFu); // first block — hostile
+      writer.u32(2); // block count — 0xFFFFFFFF + 2 wraps to 1 in u32
+      writer.u32(0); // offset in first block
+    }
+    const uint64_t blockTableOffset = sink.size();
+    {
+      core::BinaryWriter writer(sink);
+      writer.u32(1); // one block, so the wrapped range check has something to pass
+      writer.u8(static_cast<uint8_t>(format::AlgorithmID::NULL_COMPRESSOR));
+      writer.u64(12); // comp offset — points inside the header (in range)
+      writer.u32(4);  // comp length (non-zero)
+      writer.u32(10); // raw length
+      writer.u32(0);  // checksum
+    }
+    {
+      core::BinaryWriter writer(sink);
+      writer.u64(fileTableOffset);
+      writer.u64(blockTableOffset);
+      writer.u32(1); // entry count
+      writer.u32(1); // block count
+      writer.magic(ARCHIVE_MAGIC);
+    }
+    bytes = sink.take();
+  }
+
+  core::MemoryByteSource source(bytes);
+  EXPECT_THROW(ArchiveReader reader(source), core::CorruptDataError);
+}

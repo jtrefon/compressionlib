@@ -5,6 +5,7 @@
 #include <compression/core/Errors.hpp>
 
 #include <algorithm>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -16,6 +17,11 @@ ArchiveWriter::ArchiveWriter(core::IByteSink &sink,
     : sink_(sink), options_(options) {
   if (options_.blockSize == 0) {
     throw core::ConfigurationError("Archive block size must be non-zero");
+  }
+  if (options_.blockSize > kMaxArchiveBlockSize) {
+    throw core::ConfigurationError(
+        "Archive block size exceeds the " +
+        std::to_string(kMaxArchiveBlockSize) + " byte limit");
   }
   // Container header (12 bytes) at offset 0.
   core::BinaryWriter writer(sink_);
@@ -31,6 +37,15 @@ void ArchiveWriter::writeBlock(core::ByteView raw) {
   auto codec = codec::CodecRegistry::instance().create(options_.codec);
   std::vector<uint8_t> compressed =
       codec->compress(std::vector<uint8_t>(raw.begin(), raw.end()));
+
+  // The block table stores lengths as u32. With the blockSize cap in place
+  // no registered codec can exceed this today; the check pins the format
+  // invariant so a future codec that expands data fails loudly instead of
+  // silently truncating the recorded length.
+  if (compressed.size() > std::numeric_limits<uint32_t>::max()) {
+    throw core::ConfigurationError(
+        "Compressed block exceeds the 4 GiB format limit");
+  }
 
   BlockRecord record;
   record.codec = options_.codec;

@@ -96,7 +96,11 @@ ArchiveReader::ArchiveReader(core::IByteSource &source) : src_(source) {
       entry.blockCount = reader.u32();
       entry.offsetInFirstBlock = reader.u32();
 
-      if (entry.firstBlock + entry.blockCount > blockCount) {
+      // Widen before adding: firstBlock and blockCount are attacker-
+      // controlled u32s whose sum would wrap and slip past the check,
+      // letting extract() index blocks_ far out of range.
+      if (static_cast<uint64_t>(entry.firstBlock) + entry.blockCount >
+          blockCount) {
         throw core::CorruptDataError("Entry block range out of bounds");
       }
       entries_.push_back(std::move(entry));

@@ -5,6 +5,7 @@
 #include <compression/codec/CodecRegistry.hpp>
 #include <compression/core/ByteView.hpp>
 #include <compression/core/Errors.hpp>
+#include <compression/core/Limits.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -19,7 +20,6 @@ namespace codec {
 
 namespace {
 
-constexpr std::size_t kMaxChunks = 1024;
 constexpr uint64_t kMaxReserve = 1ull << 30;
 
 std::unique_ptr<ICompressor> makeCodec(format::AlgorithmID id) {
@@ -33,7 +33,16 @@ ParallelCodecDecorator::ParallelCodecDecorator(
     core::IExecutor *executor, std::size_t chunkCount,
     std::shared_ptr<events::EventBus> events)
     : base_(std::move(base)), algoId_(algoId), executor_(executor),
-      chunkCount_(chunkCount), events_(std::move(events)) {}
+      chunkCount_(chunkCount), events_(std::move(events)) {
+  // Same limit as on-disk frame headers: a configuration asking for more
+  // chunks than a file could ever declare is a caller error, not something
+  // to size thread pools and futures vectors around.
+  if (chunkCount > core::kMaxChunkCount) {
+    throw core::ConfigurationError(
+        "ParallelCodecDecorator: chunkCount exceeds the maximum of " +
+        std::to_string(core::kMaxChunkCount));
+  }
+}
 
 void ParallelCodecDecorator::publish(events::EventType type,
                                      format::AlgorithmID codec, uint64_t in,
@@ -137,7 +146,7 @@ ParallelCodecDecorator::decompress(const std::vector<uint8_t> &data) const {
   }
 
   const std::size_t chunkCount = header.chunkCount;
-  if (chunkCount == 0 || chunkCount > kMaxChunks) {
+  if (chunkCount == 0 || chunkCount > core::kMaxChunkCount) {
     throw core::CorruptDataError("Invalid chunk count in header");
   }
 

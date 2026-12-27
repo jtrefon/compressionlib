@@ -32,6 +32,7 @@ target_sources(compression PRIVATE
     format/FrameRegistry.cpp
     format/FileFormat.cpp
     events/EventBus.cpp
+    app/CliParser.cpp
     app/CompressionService.cpp
     app/Command.cpp
     app/ArchiveService.cpp

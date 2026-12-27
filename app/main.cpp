@@ -2,43 +2,39 @@
 //
 // This is the outermost layer: parse arguments -> dispatch to the facade ->
 // render results. It contains no compression, framing, or I/O logic — all of
-// that lives in the library. The strategy list is generated from the
-// CodecRegistry, so new algorithms appear here automatically.
+// that lives in the library. Argument parsing and validation live in
+// app::parseCommandLine (library code, unit-tested in tests/app/); strategy
+// names are resolved through app::resolveCliStrategy, and the strategy list
+// in the usage screen comes from the CodecRegistry via the same selectability
+// policy the parser enforces.
 
-#include <compression/FileFormat.hpp>
+#include <compression/app/CliParser.hpp>
 #include <compression/app/CompressionService.hpp>
 #include <compression/codec/CodecRegistry.hpp>
+#include <compression/core/Errors.hpp>
+#include <compression/core/Limits.hpp>
 
-#include <filesystem>
 #include <iomanip>
 #include <iostream>
 #include <memory>
-#include <optional>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 using namespace compression;
 
 namespace {
 
-struct CliOptions {
-  std::string operation;
-  std::string strategy = "default";
-  std::filesystem::path input;
-  std::filesystem::path output;
-  std::size_t threads = 1; // default single-threaded (best ratio)
-};
-
 void printUsage(const char *appName) {
   std::cerr << "Usage: " << appName
             << " <compress|decompress> <strategy|ignored_on_decompress> "
                "<input_file> <output_file> [--threads N|--no-threads]\n"
+            << "  threads: 1.." << core::kMaxChunkCount
+            << " (default 1 = single-threaded, best ratio)\n"
             << "Strategies: default(optimized), ";
   bool first = true;
   for (const auto &[id, name] : codec::CodecRegistry::instance().all()) {
-    // These are not user-selectable as CLI strategies.
-    if (id == format::AlgorithmID::NULL_COMPRESSOR ||
-        id == format::AlgorithmID::RLE_COMPRESSOR) {
+    if (!app::isStrategyCliSelectable(id)) {
       continue;
     }
     if (!first) {
@@ -48,59 +44,6 @@ void printUsage(const char *appName) {
     std::cerr << name;
   }
   std::cerr << "\n";
-}
-
-// Parses arguments, printing usage on error. Returns nullopt to exit(1).
-std::optional<CliOptions> parseArgs(int argc, char *argv[]) {
-  if (argc < 5) {
-    printUsage(argv[0]);
-    return std::nullopt;
-  }
-
-  CliOptions cli;
-  cli.operation = argv[1];
-  cli.strategy = argv[2];
-  cli.input = argv[3];
-  cli.output = argv[4];
-
-  if (argc >= 6) {
-    const std::string arg = argv[5];
-    if (arg == "--no-threads") {
-      cli.threads = 1;
-    } else if (arg == "--threads" && argc >= 7) {
-      cli.threads = static_cast<std::size_t>(std::stoul(argv[6]));
-    } else if (arg.rfind("--threads=", 0) == 0) {
-      cli.threads = static_cast<std::size_t>(std::stoul(arg.substr(10)));
-    } else {
-      std::cerr << "Unknown option: " << arg << "\n";
-      printUsage(argv[0]);
-      return std::nullopt;
-    }
-  }
-
-  if (cli.operation != "compress" && cli.operation != "decompress") {
-    std::cerr << "Error: Invalid operation. Must be 'compress' or "
-                 "'decompress'.\n";
-    printUsage(argv[0]);
-    return std::nullopt;
-  }
-  return cli;
-}
-
-// CLI policy: "default" selects Optimized; Null/RLE are not selectable.
-format::AlgorithmID resolveStrategy(const std::string &name) {
-  if (name == "default") {
-    return format::AlgorithmID::OPTIMIZED_COMPRESSOR;
-  }
-  if (!codec::CodecRegistry::instance().contains(name)) {
-    throw std::invalid_argument("Unknown compression strategy: " + name);
-  }
-  const format::AlgorithmID id = codec::CodecRegistry::instance().idOf(name);
-  if (id == format::AlgorithmID::NULL_COMPRESSOR ||
-      id == format::AlgorithmID::RLE_COMPRESSOR) {
-    throw std::invalid_argument("Strategy is disabled: " + name);
-  }
-  return id;
 }
 
 // Event sink: renders progress events from the facade to the console.
@@ -146,11 +89,17 @@ void printExtractSummary(const ExtractResult &result) {
 } // namespace
 
 int main(int argc, char *argv[]) {
-  const std::optional<CliOptions> parsed = parseArgs(argc, argv);
-  if (!parsed) {
+  const std::vector<std::string> args(argv + 1, argv + argc);
+
+  // Parse errors are usage errors: report and show the usage screen.
+  app::CliOptions cli;
+  try {
+    cli = app::parseCommandLine(args);
+  } catch (const std::exception &e) {
+    std::cerr << "Error: " << e.what() << "\n";
+    printUsage(argv[0]);
     return 1;
   }
-  const CliOptions &cli = *parsed;
 
   try {
     auto bus = std::make_shared<events::EventBus>();
@@ -160,7 +109,7 @@ int main(int argc, char *argv[]) {
 
     if (cli.operation == "compress") {
       CompressionOptions options;
-      options.codec = resolveStrategy(cli.strategy);
+      options.codec = app::resolveCliStrategy(cli.strategy);
       options.threads = cli.threads;
 
       std::cout << "Compressing " << cli.input.string() << " -> "
@@ -178,6 +127,11 @@ int main(int argc, char *argv[]) {
 
     std::cout << cli.operation << " completed successfully." << std::endl;
     return 0;
+  } catch (const core::ConfigurationError &e) {
+    // Bad configuration (e.g. unknown strategy): report and show usage.
+    std::cerr << "Error: " << e.what() << "\n";
+    printUsage(argv[0]);
+    return 1;
   } catch (const std::exception &e) {
     std::cerr << "Error: " << e.what() << std::endl;
     return 1;
