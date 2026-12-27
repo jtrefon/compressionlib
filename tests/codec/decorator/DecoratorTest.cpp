@@ -66,9 +66,7 @@ TEST(ProgressCodecTest, PublishesEvents) {
   auto bus = std::make_shared<events::EventBus>();
   class Listener final : public events::IEventListener {
   public:
-    void onEvent(const events::CompressionEvent &event) override {
-      ++count;
-    }
+    void onEvent(const events::CompressionEvent &) override { ++count; }
     int count = 0;
   };
   auto listener = std::make_shared<Listener>();
@@ -84,7 +82,7 @@ TEST(DecoratorCompositionTest, ChecksumThenProgress) {
   auto bus = std::make_shared<events::EventBus>();
   class Listener final : public events::IEventListener {
   public:
-    void onEvent(const events::CompressionEvent &event) override { ++count; }
+    void onEvent(const events::CompressionEvent &) override { ++count; }
     int count = 0;
   };
   auto listener = std::make_shared<Listener>();
