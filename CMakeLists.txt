@@ -27,6 +27,30 @@ enable_testing()
 option(COMPRESSIONLIB_BUILD_APPS "Build CLI and benchmark apps" OFF)
 option(COMPRESSIONLIB_BUILD_TESTS "Build unit tests" OFF)
 
+# --- Warning baseline ---
+# Applied to first-party targets only — never to fetched dependencies.
+function(compressionlib_apply_warnings target)
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /W4)
+  else()
+    target_compile_options(${target} PRIVATE -Wall -Wextra)
+    # GCC 15 misanalyzes plain std::vector reserve/push_back/back patterns
+    # and emits spurious -Wfree-nonheap-object, -Wstringop-overflow, and
+    # -Warray-bounds warnings (OptimizedCompressor, one regression test, one
+    # archive test). Triaged 2026-12: the ASan/UBSan job and the full suite
+    # are clean and the code hand-checks; suppressed at build level so the
+    # source stays readable. Remove when the compiler stops misanalyzing
+    # these patterns.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND
+       CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 15)
+      target_compile_options(${target} PRIVATE
+        -Wno-free-nonheap-object
+        -Wno-stringop-overflow
+        -Wno-array-bounds)
+    endif()
+  endif()
+endfunction()
+
 # Add subdirectories
 add_subdirectory(src)
 if(COMPRESSIONLIB_BUILD_APPS)

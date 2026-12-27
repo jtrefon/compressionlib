@@ -57,6 +57,8 @@ target_link_libraries(compression_tests PRIVATE GTest::gtest_main compression)
 # test directory via this include path.
 target_include_directories(compression_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
+compressionlib_apply_warnings(compression_tests)
+
 
 # Discover and add tests to CTest
 gtest_discover_tests(compression_tests)
