@@ -43,6 +43,7 @@ add_executable(compression_tests
     ${CMAKE_CURRENT_SOURCE_DIR}/format/GoldenTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/security/FuzzGatesTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/events/EventBusTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/app/CliParserTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/app/CompressionServiceTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/app/CommandTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/archive/ArchiveTest.cpp
