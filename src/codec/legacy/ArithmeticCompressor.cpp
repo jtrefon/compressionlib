@@ -1,7 +1,9 @@
 #include <algorithm>
 #include <cmath>
 #include <compression/codec/legacy/ArithmeticCompressor.hpp>
+#include <compression/core/Errors.hpp>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -19,6 +21,15 @@ static uint32_t calculate_crc32(const std::vector<uint8_t> &data) {
   return ~crc;
 }
 
+uint32_t ArithmeticCompressor::validatedOriginalSize(std::size_t size) {
+  if (size > std::numeric_limits<uint32_t>::max()) {
+    throw core::ConfigurationError(
+        "ArithmeticCompressor: input size " + std::to_string(size) +
+        " exceeds the 4 GiB format limit");
+  }
+  return static_cast<uint32_t>(size);
+}
+
 // --- ArithmeticCompressor Implementation ---
 
 std::vector<uint8_t>
@@ -28,7 +39,7 @@ ArithmeticCompressor::compress(const std::vector<uint8_t> &data) const {
 
   // 1. Header: Original Size (4 bytes) + CRC32 (4 bytes)
   std::vector<uint8_t> result;
-  uint32_t originalSize = static_cast<uint32_t>(data.size());
+  const uint32_t originalSize = validatedOriginalSize(data.size());
   for (int i = 0; i < 4; ++i)
     result.push_back((originalSize >> (i * 8)) & 0xFF);
 
