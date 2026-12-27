@@ -1,5 +1,6 @@
 # CMake
 build/
+build-*/
 CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake
@@ -45,6 +46,9 @@ tests/compression_tests[1]_*.cmake
 
 # Test results
 Testing/
+
+# Build/config logs (stray *.log files have been committed before)
+*.log
 
 # External dependencies fetched by CMake
 _deps/
