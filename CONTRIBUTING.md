@@ -19,15 +19,15 @@ Thank you for your interest in contributing to the Compression Library! This doc
   - GCC 8+ on Linux
   - Clang 7+ on macOS
   - MSVC 2019+ on Windows
-- **CMake 3.14 or higher**
+- **CMake 3.15 or higher**
 - **Git** for version control
 
 ### Setting Up Your Development Environment
 
 1. **Fork and clone the repository**:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/compressor.git
-   cd compressor
+   git clone https://github.com/YOUR_USERNAME/compressionlib.git
+   cd compressionlib
    ```
 
 2. **Create a build directory**:
@@ -80,7 +80,8 @@ cmake --build .
 ### Running Benchmarks
 
 ```bash
-./app/compression_benchmark
+./app/compression_benchmark           # full run: all benchmarked codecs
+./app/compression_benchmark --quick   # 4 core codecs, text + src tree
 ```
 
 ## Coding Standards
@@ -135,7 +136,8 @@ cmake --build .
 
 ```cpp
 #include <gtest/gtest.h>
-#include <compression/YourCompressor.hpp>
+// Include your codec's header from its layer, e.g.:
+// #include <compression/codec/pipeline/YourCodec.hpp>
 
 class YourCompressorTest : public ::testing::Test {
 protected:
@@ -229,7 +231,9 @@ If possible, test on multiple platforms before submitting:
 - macOS (latest)
 - Windows (latest)
 
-The CI/CD pipeline will automatically test all three platforms.
+CI builds and tests on Linux for every push and pull request (including a
+dedicated ASan/UBSan job); the macOS and Windows matrix runs in the release
+workflow whenever a version tag is pushed.
 
 ## Getting Help
 
@@ -239,7 +243,8 @@ The CI/CD pipeline will automatically test all three platforms.
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the GNU General Public License v3.0 (GPLv3), the same license as this project.
+By contributing, you agree that your contributions will be licensed under the
+Apache License 2.0, the same license as this project (see LICENSE and NOTICE).
 
 ---
 

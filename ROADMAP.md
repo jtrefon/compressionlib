@@ -19,9 +19,11 @@ A concise, sequential roadmap to guide your enhancements and make it easy to pic
 * **Arithmetic/Range Coding:** ✅ `ArithmeticCompressor` — adaptive order-1
   context model with a Witten–Neal–Cleary 32-bit range coder; used by BWT and
   available as a standalone strategy.
-* **Asymmetric Numeral Systems (ANS):** ⬜ offers arithmetic-level compression
-  at near-Huffman speeds, ideal for high-throughput use cases. Would replace
-  arithmetic coding in the BWT pipeline for speed.
+* **Asymmetric Numeral Systems (ANS):** ✅ `AnsCoder` — static byte-aligned
+  rANS (ryg_rans scheme, 16-bit frequency scale) shipped as its own codec
+  (`ans`) and as a pipeline entropy-coder option; hostile-input hardened
+  (frequency-table validation, symbol-count cap, trailing-byte checks) and
+  golden-fixture gated.
 
 ### 3. Statistical Modeling (PPM / Context Mixing)
 
@@ -49,16 +51,18 @@ A concise, sequential roadmap to guide your enhancements and make it easy to pic
 
 ---
 
-## Current state (v1.6.0+)
+## Current state (v2.0.0 line)
 
 Implemented strategies (all exercised by the CLI and/or benchmark):
 
-`Null` · `RLE` · `Huffman` · `LZ77` · `BWT` (v2) · `Arithmetic` ·
-`Ultra` · `Extreme` · `Optimized` (default) · `Parallel` (chunked wrapper)
+`Null` · `RLE` · `Huffman` · `LZ77` · `BWT` (v2) · `BWT2` (BWT→RLE→arithmetic
+pipeline) · `Arithmetic` · `ANS` (static rANS) · `Ultra` · `Extreme` ·
+`Optimized` (default) · `Parallel` (chunked wrapper)
 
 Reference points:
-- Benchmark: `./build/app/compression_benchmark --quick` (text: BWT/Optimized ~26%).
-- Roadmap §1 and §2 (arithmetic) are complete; §2 (ANS), §3, §4, §5 are open.
+- Benchmark: `./build/app/compression_benchmark --quick` (text: BWT/Optimized ~26%);
+  full runs cover all nine benchmarked codecs — see BENCHMARKS.md.
+- Roadmap §1 and §2 are complete; §3, §4, §5 are open.
 
 [1]: https://www.geeksforgeeks.org/dsa/burrows-wheeler-data-transform-algorithm/?utm_source=chatgpt.com "Burrows - Wheeler Data Transform Algorithm - GeeksforGeeks"
 [2]: https://stackoverflow.com/questions/14026952/efficient-to-apply-run-length-transform-after-move-to-front-transform-and-bwt?utm_source=chatgpt.com "Efficient to apply Run-Length Transform after Move to Front ..."

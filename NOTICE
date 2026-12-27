@@ -5,3 +5,15 @@ This product includes software developed by Jacek Trefon.
 
 Additional attributions:
 - Tests use GoogleTest (https://github.com/google/googletest), BSD-3-Clause.
+
+Benchmark data assets (data/):
+- "The Adventures of Sherlock Holmes" by Sir Arthur Conan Doyle — Project
+  Gutenberg eBook #15. Public domain in most jurisdictions; the file is
+  redistributed under the Project Gutenberg License terms
+  (https://www.gutenberg.org/license), including its trademark disclaimer.
+- "Ascendancy (Music Sample)" by Dylan Kelk/SilverIllusionist (Freesound),
+  https://freesound.org/people/SilverIllusionist/sounds/835222 — used under
+  Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+- Photo by Faizur Rehman on Unsplash
+  (https://unsplash.com/photos/xqh-RlfJVx4) — Unsplash License
+  (https://unsplash.com/license).
