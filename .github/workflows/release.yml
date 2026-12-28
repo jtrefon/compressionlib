@@ -3,8 +3,10 @@ name: Build and Deploy Release
 on:
   push:
     tags:
+      # v-prefix only. The repo carries legacy non-prefixed tags (1.0.0,
+      # 1.1.0); matching both styles can double-trigger a release for the
+      # same version.
       - 'v[0-9]+.[0-9]+.[0-9]+'
-      - '[0-9]+.[0-9]+.[0-9]+'
 
 jobs:
   build:

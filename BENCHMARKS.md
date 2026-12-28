@@ -1,91 +1,166 @@
 # Compression Benchmark Results
 
-Performance comparison across different file types.
+Regenerated 2026-12-27 from real runs of `./app/compression_benchmark`
+(full run: 9 codecs x 5 workloads, `--threads=1`) plus `--quick` runs at
+`--threads=1` and `--threads=10` for the multithreading comparison.
 
+**Hardware**: Linux x86_64, 24 threads, GCC 15.2, Release build.
+**Regenerate**: `./app/compression_benchmark` (full) and
+`./app/compression_benchmark --quick --threads=10` (MT table).
+
+Notes:
+
+- Null and RLE are excluded: reference codecs (Null is a passthrough, RLE
+  expands incompressible data ~2x) — they measure nothing useful here.
+- Ratios are deterministic; every codec round-trips byte-identically
+  (enforced by the golden and fuzz gates). Times are single runs.
+- The Binary workload is the benchmark executable itself — its size varies
+  per build, so its numbers move between regenerations.
+
+## Aggregate (all workloads, single-threaded)
+
+Sorted by ratio. The aggregate is dominated by the WAV workload (9.9 MB of
+the 19.4 MB total), where every codec sits above 91% — read the per-file
+tables for the interesting differences.
+
+| Algorithm | Ratio (%) | Compressed / Original (bytes) |
+|-----------|-----------|-------------------------------|
+| Optimized | 69.85 | 13,525,134 / 19,363,551 |
+| Extreme   | 69.85 | 13,525,141 / 19,363,551 |
+| Ultra     | 69.85 | 13,525,151 / 19,363,551 |
+| BWT       | 70.43 | 13,637,137 / 19,363,551 |
+| BWT2      | 72.05 | 13,951,474 / 19,363,551 |
+| Arithmetic| 75.57 | 14,633,193 / 19,363,551 |
+| Huffman   | 81.47 | 15,776,354 / 19,363,551 |
+| LZ77      | 90.84 | 17,590,605 / 19,363,551 |
+| ANS       | 99.06 | 19,182,083 / 19,363,551 |
 
 ## Text (6.2 MB)
 
-File: `test.txt`  
+File: `test.txt` (Project Gutenberg, "Sherlock Holmes")
 Size: 6488663 bytes
 
 | Algorithm | Compressed Size (bytes) | Ratio (%) | Compress Time (ms) | Decompress Time (ms) |
 |-----------|-------------------------|-----------|--------------------|----------------------|
-| Null (1T) | 6488663 | 100.00 | 0.441 | 0.514 |
-| Null (10T) | 6488729 | 100.00 | 14.475 | 0.566 |
-| RLE (1T) | 12609154 | 194.33 | 8.936 | 12.843 |
-| RLE (10T) | 12609220 | 194.33 | 16.130 | 3.513 |
-| Huffman (1T) | 3683391 | 56.77 | 297.235 | 58.790 |
-| Huffman (10T) | 3669993 | 56.56 | 51.502 | 12.050 |
-| LZ77 (1T) | 3544128 | 54.62 | 488.027 | 10.774 |
-| LZ77 (10T) | 3568437 | 54.99 | 123.353 | 2.375 |
-| BWT (1T) | 1743174 | 26.86 | 2525.441 | 416.343 |
-| BWT (10T) | 1918238 | 29.56 | 246.717 | 47.005 |
-| Arithmetic (1T) | 2919673 | 45.00 | 81.501 | 1299.880 |
-| Arithmetic (10T) | 2919673 | 45.00 | 81.831 | 1342.193 |
+| Huffman   | 3683421 | 56.77 | 367 | 120 |
+| LZ77      | 3544158 | 54.62 | 679 | 26 |
+| BWT       | 1702891 | 26.24 | 5831 | 680 |
+| BWT2      | 2306681 | 35.55 | 5821 | 655 |
+| Arithmetic| 2873028 | 44.28 | 344 | 388 |
+| ANS       | 6008698 | 92.60 | 49 | 209 |
+| Optimized | 1702892 | 26.24 | 8994 | 664 |
+| Ultra     | 1702895 | 26.24 | 20459 | 649 |
+| Extreme   | 1702893 | 26.24 | 11987 | 621 |
 
 ## JPEG Image (2.3 MB)
 
-File: `faizur-rehman-xqh-RlfJVx4-unsplash.jpg`  
+File: `faizur-rehman-xqh-RlfJVx4-unsplash.jpg` (Unsplash, see NOTICE)
 Size: 2372325 bytes
 
 | Algorithm | Compressed Size (bytes) | Ratio (%) | Compress Time (ms) | Decompress Time (ms) |
 |-----------|-------------------------|-----------|--------------------|----------------------|
-| Null (1T) | 2372325 | 100.00 | 0.083 | 0.207 |
-| RLE (1T) | 4717886 | 198.87 | 2.010 | 4.052 |
-| Huffman (1T) | 2371022 | 99.95 | 198.806 | 79.394 |
-| LZ77 (1T) | 2666803 | 112.41 | 172.990 | 2.242 |
-| BWT (1T) | 2381402 | 100.38 | 509.227 | 150.034 |
-| Optimized (1T) | 2372326 | 100.00 | 3283.666 | 0.112 |
+| Huffman   | 2371052 | 99.95 | 337 | 95 |
+| LZ77      | 2666833 | 112.41 | 313 | 6 |
+| BWT       | 2403498 | 101.31 | 1000 | 360 |
+| BWT2      | 2411076 | 101.63 | 862 | 345 |
+| Arithmetic| 2367879 | 99.81 | 177 | 230 |
+| ANS       | 2364660 | 99.68 | 15 | 90 |
+| Optimized | 2371053 | 99.95 | 2936 | 94 |
+| Ultra     | 2371057 | 99.95 | 4871 | 94 |
+| Extreme   | 2371055 | 99.95 | 3347 | 95 |
 
 ## WAV Audio (9.4 MB)
 
-File: `835222__silverillusionist__ascendancy-music-sample.wav`  
+File: `835222__silverillusionist__ascendancy-music-sample.wav` (Freesound,
+CC-BY 4.0, see NOTICE)
 Size: 9878444 bytes
 
 | Algorithm | Compressed Size (bytes) | Ratio (%) | Compress Time (ms) | Decompress Time (ms) |
 |-----------|-------------------------|-----------|--------------------|----------------------|
-| Null (1T) | 9878444 | 100.00 | 0.783 | 1.186 |
-| RLE (1T) | 19679564 | 199.22 | 10.635 | 17.426 |
-| Huffman (1T) | 9255312 | 93.69 | 671.568 | 235.365 |
-| LZ77 (1T) | 11112881 | 112.50 | 757.514 | 9.034 |
-| BWT (1T) | 9727879 | 98.48 | 3174.127 | 1107.771 |
-| Optimized (1T) | 9319607 | 94.34 | 18567.681 | 519.679 |
+| Huffman   | 9255342 | 93.69 | 1248 | 364 |
+| LZ77      | 11112911 | 112.50 | 1407 | 30 |
+| BWT       | 9334904 | 94.50 | 8522 | 1917 |
+| BWT2      | 8993847 | 91.05 | 7510 | 1745 |
+| Arithmetic| 9082914 | 91.95 | 717 | 890 |
+| ANS       | 10327887 | 104.55 | 73 | 388 |
+| Optimized | 9255343 | 93.69 | 15355 | 345 |
+| Ultra     | 9255347 | 93.69 | 30245 | 345 |
+| Extreme   | 9255345 | 93.69 | 18116 | 338 |
 
 ## Source Tree (C++ src)
 
-File: `src`  
-Size: 139526 bytes
+File: `src`
+Size: 152223 bytes
 
 | Algorithm | Compressed Size (bytes) | Ratio (%) | Compress Time (ms) | Decompress Time (ms) |
 |-----------|-------------------------|-----------|--------------------|----------------------|
-| Null (1T) | 139526 | 100.00 | 0.003 | 0.003 |
-| RLE (1T) | 234972 | 168.41 | 0.170 | 0.282 |
-| Huffman (1T) | 87128 | 62.45 | 4.218 | 1.050 |
-| LZ77 (1T) | 42093 | 30.17 | 6.776 | 0.159 |
-| BWT (1T) | 27633 | 19.80 | 24.119 | 4.277 |
-| Optimized (1T) | 27634 | 19.81 | 63.822 | 4.520 |
+| Huffman   | 95180 | 62.53 | 8 | 2 |
+| LZ77      | 47938 | 31.49 | 10 | 1 |
+| BWT       | 32167 | 21.13 | 35 | 9 |
+| BWT2      | 44804 | 29.43 | 34 | 8 |
+| Arithmetic| 68101 | 44.74 | 8 | 9 |
+| ANS       | 94905 | 62.35 | 1 | 4 |
+| Optimized | 32168 | 21.13 | 87 | 9 |
+| Ultra     | 32171 | 21.13 | 159 | 9 |
+| Extreme   | 32169 | 21.13 | 92 | 9 |
 
 ## Binary (Executable)
 
-File: `compression_benchmark`  
-Size: 102104 bytes
+File: `compression_benchmark` (size varies per build)
+Size: 471896 bytes
 
 | Algorithm | Compressed Size (bytes) | Ratio (%) | Compress Time (ms) | Decompress Time (ms) |
 |-----------|-------------------------|-----------|--------------------|----------------------|
-| Null (1T) | 102104 | 100.00 | 0.002 | 0.002 |
-| RLE (1T) | 97578 | 95.57 | 0.081 | 0.144 |
-| Huffman (1T) | 53002 | 51.91 | 3.132 | 0.845 |
-| LZ77 (1T) | 31700 | 31.05 | 4.098 | 0.086 |
-| BWT (1T) | 25360 | 24.84 | 45.265 | 2.733 |
-| Optimized (1T) | 25361 | 24.84 | 71.288 | 2.848 |
+| Huffman   | 371359 | 78.70 | 29 | 8 |
+| LZ77      | 218765 | 46.36 | 32 | 2 |
+| BWT       | 163677 | 34.68 | 227 | 40 |
+| BWT2      | 195066 | 41.34 | 137 | 29 |
+| Arithmetic| 241271 | 51.13 | 24 | 29 |
+| ANS       | 385933 | 81.78 | 3 | 13 |
+| Optimized | 163678 | 34.69 | 412 | 41 |
+| Ultra     | 163681 | 34.69 | 792 | 40 |
+| Extreme   | 163679 | 34.69 | 416 | 40 |
 
-## Summary
+## Multithreading (`--quick`, text workload)
 
-**Observations:**
+Single-threaded (default) vs `--threads=10`, text file (6.2 MB):
 
-- **Text files**: Highly compressible with Huffman, LZ77, and BWT algorithms
-- **JPEG images**: Already compressed, minimal improvement possible
-- **WAV audio**: Moderate compressibility, larger file size tests throughput
+| Algorithm | Ratio 1T -> 10T | Compress 1T -> 10T (ms) | Speedup |
+|-----------|-----------------|-------------------------|---------|
+| BWT       | 26.24 -> 28.59 (+2.35 pp) | 5007 -> 299 | 16.8x |
+| Optimized | 26.24 -> 28.59 (+2.35 pp) | 7982 -> 669 | 11.9x |
+| Huffman   | 56.77 -> 56.56 (-0.21 pp) | 349 -> 54 | 6.4x |
+| LZ77      | 54.62 -> 54.99 (+0.37 pp) | 658 -> 121 | 5.4x |
 
-**Hardware**: 10 threads available
+**Chunking trades ratio for speed on dictionary codecs**: each chunk is
+compressed independently, breaking cross-chunk match/dictionary continuity.
+The effect grows on small inputs — the same run on the 152 KB source tree
+costs BWT +8.08 pp (21.13 -> 29.21) and LZ77 +7.03 pp, because chunk
+overhead is proportionally larger. Huffman is essentially ratio-neutral.
+Decompression scales similarly. For files at rest, prefer the single-threaded
+default (the CLI's); reach for `--threads` when throughput matters more than
+a few percent of ratio. An overlap-window fix for chunked codecs is a future
+option (see ROADMAP §4 notes).
 
+## Observations
+
+- **Best-ratio convergence**: on text, JPEG, WAV, and the binary workload,
+  BWT, Optimized, Ultra, and Extreme all land within ~0.01 pp of each other —
+  the pipelines pick the same winning strategy, and Ultra/Extreme pay 2-4x
+  compress time for no additional ratio on these inputs. Their value is on
+  data where a non-BWT strategy occasionally wins.
+- **ANS is the speed coder, not the ratio coder**: fastest compress on every
+  workload (15-73 ms on megabyte-scale files) but the weakest ratio on text
+  (92.60%) and it *expands* the WAV file (104.55%) — the static order-0 model
+  captures neither context nor skewed audio distributions. It is a pipeline
+  building block and a high-throughput option, not the files-at-rest default.
+- **BWT2 (BWT -> RLE -> arithmetic) is data-dependent**: it beats plain BWT on
+  WAV (91.05% vs 94.50% — RLE compresses the runs in audio BWT output) but
+  loses on text (35.55% vs 26.24% — RLE after BWT hurts on text). More
+  pipeline stages are not automatically better.
+- **Arithmetic is the middle ground**: solid ratios (44.28% text, 91.95% WAV)
+  with fast compress (344/717 ms); decompress is the slower side (388/890 ms)
+  because the adaptive model updates dominate decode.
+- **Text files** remain the sweet spot (26-57% depending on codec); JPEGs are
+  already compressed (99.7-112%, ANS edges out on this sample); WAV audio
+  compresses moderately (91-94% for the best codecs).

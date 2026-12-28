@@ -258,6 +258,9 @@ int main(int argc, char *argv[]) {
         {"Huffman", compression::format::AlgorithmID::HUFFMAN_COMPRESSOR},
         {"LZ77", compression::format::AlgorithmID::LZ77_COMPRESSOR},
         {"BWT", compression::format::AlgorithmID::BWT_COMPRESSOR},
+        {"BWT2", compression::format::AlgorithmID::PIPELINE_BWT_COMPRESSOR},
+        {"Arithmetic", compression::format::AlgorithmID::ARITHMETIC_COMPRESSOR},
+        {"ANS", compression::format::AlgorithmID::ANS_COMPRESSOR},
         {"Optimized", compression::format::AlgorithmID::OPTIMIZED_COMPRESSOR},
         {"Ultra", compression::format::AlgorithmID::ULTRA_COMPRESSOR},
         {"Extreme", compression::format::AlgorithmID::EXTREME_COMPRESSOR}};

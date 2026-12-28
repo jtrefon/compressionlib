@@ -11,7 +11,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 #                     and -DCMAKE_PREFIX_PATH=<prefix>.
 set(COMPRESSIONLIB_CONSUMER_MODE "fetch" CACHE STRING
     "Dependency mode: 'fetch' (FetchContent tag pin) or 'installed' (find_package)")
-set(COMPRESSIONLIB_TAG "v1.6.2" CACHE STRING
+# Pin policy (docs/VERSIONING.md): exact tag, never a branch. Update on
+# every engine release. v2.0.0 is tagged when the current stack merges.
+set(COMPRESSIONLIB_TAG "v2.0.0" CACHE STRING
     "Engine tag to pin in fetch mode (exact tag, never a branch)")
 
 if(COMPRESSIONLIB_CONSUMER_MODE STREQUAL "installed")
