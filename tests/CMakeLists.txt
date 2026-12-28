@@ -42,6 +42,7 @@ add_executable(compression_tests
     ${CMAKE_CURRENT_SOURCE_DIR}/format/FrameTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/format/GoldenTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/security/FuzzGatesTest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/security/ArchiveFuzzGateTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/events/EventBusTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/app/CliParserTest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/app/CompressionServiceTest.cpp
@@ -52,7 +53,10 @@ add_executable(compression_tests
 # Link the test executable against GoogleTest and the compression library
 target_link_libraries(compression_tests PRIVATE GTest::gtest_main compression)
 
+# Test-support headers (e.g. test_support/SeededRng.hpp) resolve from any
+# test directory via this include path.
+target_include_directories(compression_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
-# Discover and add tests to CTestgtest_discover_tests(compression_tests)
 
+# Discover and add tests to CTest
 gtest_discover_tests(compression_tests)
