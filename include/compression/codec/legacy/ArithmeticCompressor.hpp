@@ -77,7 +77,7 @@ private:
 
     std::vector<Context> contexts_; // 256 contexts (one for each prev byte)
 
-    void increment(Context &ctx, int index, int val);
+    void increment(Context &ctx, std::size_t index, int val);
     uint32_t query(const Context &ctx, int index) const;
     void rescale(Context &ctx);
   };

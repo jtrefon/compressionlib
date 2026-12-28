@@ -12,6 +12,8 @@ target_include_directories(compression
         ${CMAKE_CURRENT_SOURCE_DIR} # Needed for internal headers if any
 )
 
+compressionlib_apply_warnings(compression)
+
 target_sources(compression PRIVATE
     codec/legacy/NullCompressor.cpp
     codec/legacy/RleCompressor.cpp

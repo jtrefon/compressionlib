@@ -24,9 +24,6 @@ void ArchiveService::publish(events::EventType type, uint64_t in, uint64_t out,
 void ArchiveService::create(const std::filesystem::path &outPath,
                             const archive::ArchiveBuildOptions &options,
                             const std::vector<ArchiveEntrySource> &entries) {
-  using namespace std::chrono;
-  const auto start = steady_clock::now();
-
   core::FileByteSink sink(outPath);
   archive::ArchiveWriter writer(sink, options);
   publish(events::EventType::OperationStarted, 0, 0, 0);
@@ -35,7 +32,6 @@ void ArchiveService::create(const std::filesystem::path &outPath,
   }
   writer.finalize();
   publish(events::EventType::OperationCompleted, 0, sink.size(), 100);
-  (void)start;
 }
 
 archive::ArchiveListing

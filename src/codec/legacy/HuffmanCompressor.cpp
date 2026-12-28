@@ -1,8 +1,6 @@
 #include "compression/codec/legacy/HuffmanCompressor.hpp"
-#include <bitset>
 #include <algorithm>
 #include <stdexcept>
-#include <sstream>
 #include <vector>
 #include <map>
 #include <queue>
@@ -95,55 +93,9 @@ public:
 constexpr size_t FREQ_MAP_ENTRY_SIZE = sizeof(uint8_t) + sizeof(uint64_t);
 constexpr size_t FREQ_MAP_SIZE_FIELD_SIZE = sizeof(uint16_t);
 
-// Simple serialization of 64-bit value (little-endian)
-void serializeUint64(uint64_t value, std::vector<std::byte>& buffer) {
-    for (int i = 0; i < 8; ++i) {
-        buffer.push_back(static_cast<std::byte>((value >> (i * 8)) & 0xFF));
-    }
-}
-
-// Simple deserialization of 64-bit value (little-endian)
-uint64_t deserializeUint64(const std::vector<std::byte>& buffer, size_t& offset) {
-    if (offset + sizeof(uint64_t) > buffer.size()) {
-        throw std::runtime_error("Buffer too small to deserialize uint64_t");
-    }
-    uint64_t value = 0;
-    for (int i = 0; i < 8; ++i) {
-        value |= (static_cast<uint64_t>(buffer[offset++]) << (i * 8));
-    }
-    return value;
-}
-
 } // anonymous namespace
 
 // --- HuffmanCompressor Implementation --- 
-
-// Helper function to convert a byte to a bitset string representation for debugging
-static std::string byteToBitString(uint8_t byte) {
-    std::bitset<8> bits(byte);
-    return bits.to_string();
-}
-
-// Helper function to get the number of bits needed to represent a value
-static uint8_t bitsRequired(uint64_t value) {
-    if (value == 0) return 1; // Special case: need 1 bit to represent 0
-    
-    uint8_t bits = 0;
-    while (value > 0) {
-        value >>= 1;
-        bits++;
-    }
-    return bits;
-}
-
-// Helper for debugging: get node description (address + data)
-static std::string getNodeDesc(const HuffmanCompressor::HuffmanNode* node) {
-    if (!node) return "NULL";
-    std::stringstream ss;
-    ss << "Node@" << node << "(data=" << static_cast<int>(node->data) 
-       << ", freq=" << node->frequency << ")";
-    return ss.str();
-}
 
 // --- Frequency Map Construction ---
 HuffmanCompressor::FrequencyMap HuffmanCompressor::buildFrequencyMap(

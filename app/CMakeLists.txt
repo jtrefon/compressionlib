@@ -1,10 +1,13 @@
 add_executable(compress_app main.cpp)
 
 target_link_libraries(compress_app PRIVATE compression)
+compressionlib_apply_warnings(compress_app)
 
 # --- Benchmark Executable ---
 add_executable(compression_benchmark benchmark.cpp)
+
 target_link_libraries(compression_benchmark PRIVATE compression)
+compressionlib_apply_warnings(compression_benchmark)
 # Require C++17 for <filesystem>
 set_target_properties(compression_benchmark PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
 # Pass data directory path as a compile definition
